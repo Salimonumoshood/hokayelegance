@@ -6,7 +6,7 @@
     <title>Hokay Elegance | Handcrafted Beaded Jewelry & Accessories</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        /* All previous CSS remains intact */
+        /* All previous CSS remains intact - NO CHANGES */
         :root {
             --primary: #8B7355;
             --primary-light: #D4B996;
@@ -1959,6 +1959,8 @@
             // Show selected page
             if (page === 'home') {
                 document.getElementById('homePage').style.display = 'block';
+                // Load featured products when navigating to home
+                loadFeaturedProducts();
             } else if (page === 'admin') {
                 if (isAdminLoggedIn) {
                     document.getElementById('adminPage').style.display = 'block';
@@ -1969,15 +1971,24 @@
             } else {
                 document.getElementById(`${page}Page`).style.display = 'block';
                 document.getElementById(`${page}PageTitle`).style.display = 'block';
+                // Load products for the category page
+                loadProductsByCategory(page, `${page}Products`);
             }
         }
         
         // Load featured products on homepage
         function loadFeaturedProducts() {
             const featuredProductsContainer = document.getElementById('featuredProducts');
+            if (!featuredProductsContainer) return;
+            
             featuredProductsContainer.innerHTML = '';
             
             const featured = products.filter(product => product.featured);
+            
+            if (featured.length === 0) {
+                featuredProductsContainer.innerHTML = '<p style="text-align: center; width: 100%; padding: 30px; color: var(--gray);">No featured products yet</p>';
+                return;
+            }
             
             featured.forEach(product => {
                 const productCard = createProductCard(product);
@@ -1993,6 +2004,11 @@
             container.innerHTML = '';
             
             const categoryProducts = products.filter(product => product.category === category);
+            
+            if (categoryProducts.length === 0) {
+                container.innerHTML = `<p style="text-align: center; width: 100%; padding: 30px; color: var(--gray);">No ${category} products available yet. Check back soon!</p>`;
+                return;
+            }
             
             categoryProducts.forEach(product => {
                 const productCard = createProductCard(product);
@@ -2215,23 +2231,22 @@
             }
             
             // Check if image is uploaded
-            let imageSrc = '';
             if (imageFile) {
                 // Convert image to base64 for storage
                 const reader = new FileReader();
                 reader.onload = function(e) {
-                    imageSrc = e.target.result;
+                    const imageSrc = e.target.result;
                     completeAddProduct(name, price, category, subcategory, description, imageSrc, inStock, featured);
                 };
                 reader.readAsDataURL(imageFile);
             } else {
                 // Use default image if no image uploaded
-                imageSrc = 'https://images.unsplash.com/photo-1594576722512-582d5577dc56?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80';
+                const imageSrc = 'https://images.unsplash.com/photo-1594576722512-582d5577dc56?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80';
                 completeAddProduct(name, price, category, subcategory, description, imageSrc, inStock, featured);
             }
         }
         
-        // Complete adding product after image processing
+        // Complete adding product after image processing - FIXED VERSION
         function completeAddProduct(name, price, category, subcategory, description, imageSrc, inStock, featured) {
             // Generate new ID
             const newId = products.length > 0 ? Math.max(...products.map(p => p.id)) + 1 : 1;
@@ -2252,12 +2267,8 @@
             // Add to products array
             products.push(newProduct);
             
-            // Reload displays
-            loadFeaturedProducts();
-            loadProductsByCategory('jewelry', 'jewelryProducts');
-            loadProductsByCategory('bags', 'bagsProducts');
-            loadProductsByCategory('shoes', 'shoesProducts');
-            loadInventory();
+            // IMPORTANT: Update ALL product displays
+            updateAllProductDisplays();
             
             // Show success message
             const formMessage = document.getElementById('formMessage');
@@ -2269,13 +2280,28 @@
             previewImage.src = '';
             previewImage.style.display = 'none';
             imagePreview.querySelector('.image-preview-placeholder').style.display = 'block';
+            document.getElementById('productImageUpload').value = '';
             
             // Clear message after 3 seconds
             setTimeout(() => {
                 formMessage.innerHTML = '';
             }, 3000);
             
-            showNotification('Product added successfully!');
+            showNotification(`"${name}" added successfully to ${category} collection!`);
+        }
+        
+        // Update all product displays on the website
+        function updateAllProductDisplays() {
+            // Update featured products on homepage
+            loadFeaturedProducts();
+            
+            // Update category pages
+            loadProductsByCategory('jewelry', 'jewelryProducts');
+            loadProductsByCategory('bags', 'bagsProducts');
+            loadProductsByCategory('shoes', 'shoesProducts');
+            
+            // Update admin inventory
+            loadInventory();
         }
         
         // Load inventory for admin panel
@@ -2333,11 +2359,8 @@
             if (product) {
                 product.inStock = inStock;
                 
-                // Reload product displays
-                loadFeaturedProducts();
-                loadProductsByCategory('jewelry', 'jewelryProducts');
-                loadProductsByCategory('bags', 'bagsProducts');
-                loadProductsByCategory('shoes', 'shoesProducts');
+                // Update all product displays
+                updateAllProductDisplays();
                 
                 // Show notification
                 showNotification(`${product.name} stock status updated to ${inStock ? 'In Stock' : 'Out of Stock'}`);
@@ -2349,12 +2372,8 @@
             if (confirm('Are you sure you want to delete this product?')) {
                 products = products.filter(p => p.id !== productId);
                 
-                // Reload displays
-                loadFeaturedProducts();
-                loadProductsByCategory('jewelry', 'jewelryProducts');
-                loadProductsByCategory('bags', 'bagsProducts');
-                loadProductsByCategory('shoes', 'shoesProducts');
-                loadInventory();
+                // Update all product displays
+                updateAllProductDisplays();
                 
                 showNotification('Product deleted successfully');
             }
